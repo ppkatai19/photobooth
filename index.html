@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A mobile photo booth web app in Thai, like the sticker photo booths found in shopping malls. Pick a photo strip or 2x2 grid, take selfies with a countdown, then save the strip or add stickers, a frame colour, a filter and a caption. Clean white minimal design with black buttons.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&family=Kanit:wght@700&family=Prompt:wght@400&family=Mali:wght@600&family=Itim&family=Sriracha&family=Pattaya&family=Charm:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#141414;--mute:#6b6b6b;--soft:#f4f4f4;--line:#e3e3e3}
 *{box-sizing:border-box;min-width:0}
@@ -50,6 +50,8 @@ h2{font:600 16px/1.2 Mitr,sans-serif;margin:22px 0 10px}
 .sw button[aria-pressed=true]{outline:2.5px solid var(--ink);outline-offset:3px;border-color:#d6d6d6}
 .stk button{width:56px;height:56px;padding:4px;border-radius:14px}
 .stk button[aria-pressed=true]{background:var(--soft);border-color:var(--ink)}
+.pat button{display:flex;flex-direction:column;align-items:center;gap:4px;width:72px;min-height:0;padding:6px 4px;border-radius:14px;font-size:13px}.pat canvas{width:48px;height:48px;border-radius:10px;border:1px solid var(--line)}.pat button[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:var(--ink)}
+.fnt button{font-size:18px}
 .stk canvas{width:100%;height:100%;display:block}
 .big{display:block;width:100%;min-height:58px;margin:22px 0 0;border:0;border-radius:999px;background:var(--ink);color:#fff;font:600 20px Mitr,sans-serif;cursor:pointer}
 .big:active{transform:scale(.98)}
@@ -112,16 +114,23 @@ input[type=text]{width:100%;min-height:48px;font:16px Sarabun,sans-serif;padding
   <div class="more">
     <h2>สติกเกอร์ <span class="hint" id="tapHint" style="font:14px Sarabun,sans-serif">เลือก แล้วแตะบนรูป</span></h2>
     <div class="chips stk" id="stk"></div>
+    <div class="chips" id="ssz" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px">
       <button class="ghost" id="undo" type="button">เลิกทำ</button>
       <button class="ghost" id="clr" type="button">ล้างทั้งหมด</button>
     </div>
     <h2>สีกรอบ</h2>
     <div class="chips sw" id="thm"></div>
+    <h2>ลายกรอบ</h2>
+    <div class="chips pat" id="pat"></div>
     <h2>ฟิลเตอร์</h2>
     <div class="chips" id="fil2"></div>
-    <h2><label for="cap">ข้อความใต้รูป</label></h2>
+    <h2><label for="cap">ข้อความบรรทัดที่ 1</label></h2>
     <input type="text" id="cap" maxlength="30">
+    <div class="chips fnt" id="fnt1" style="margin-top:10px"></div>
+    <h2><label for="cap2">ข้อความบรรทัดที่ 2 <span class="hint" style="font:14px Sarabun,sans-serif">เว้นว่างได้</span></label></h2>
+    <input type="text" id="cap2" maxlength="40" placeholder="เช่น ชื่อเพื่อน หรือสถานที่">
+    <div class="chips fnt" id="fnt2" style="margin-top:10px"></div>
     <label class="tog"><input type="checkbox" id="dt"> ใส่วันที่ใต้รูป</label>
   </div>
 </section>
@@ -138,13 +147,31 @@ const LAYOUTS={
   single:{n:'รูปเดี่ยว',c:1,cols:1,W:1000,pw:920,f:.19}
 };
 const THEMES=[
-  {n:'ขาว',bg:'#ffffff',ink:'#141414'},
-  {n:'ชมพู',bg:'#ff7aa8',ink:'#ffffff',dot:'#ffffff40'},
-  {n:'ดำ',bg:'#151515',ink:'#ffffff'},
-  {n:'มิ้นต์',bg:'#9fe3c9',ink:'#123b2e',dot:'#ffffff55'},
-  {n:'ม่วง',bg:'#c9b6ff',ink:'#2a1658',dot:'#ffffff55'},
-  {n:'เหลือง',bg:'#ffd23f',ink:'#3a2400',dot:'#ffffff55'}
-];
+  ['ขาว','#ffffff'],['ครีม','#fff4e2'],['เทาอ่อน','#e6e6e6'],['ชมพูอ่อน','#ffdbe7'],
+  ['ชมพู','#ff7aa8'],['แดง','#e8344e'],['พีช','#ffb894'],['ส้ม','#ff8a3d'],
+  ['เหลือง','#ffd23f'],['มิ้นต์','#a8e6cf'],['เขียว','#3fae6a'],['ฟ้า','#a9d8ff'],
+  ['น้ำเงิน','#3d6fe0'],['ม่วงอ่อน','#d4c4ff'],['ม่วง','#8a5cff'],['น้ำตาล','#8b5e3c'],['ดำ','#151515']
+].map(([n,bg])=>{const v=[1,3,5].map(i=>parseInt(bg.slice(i,i+2),16)/255),l=.2126*v[0]+.7152*v[1]+.0722*v[2];return{n,bg,light:l>.55,ink:l>.55?'#141414':'#ffffff'}});
+const PATS=[['none','ไม่มีลาย'],['dots','จุด'],['stripe','ทางเฉียง'],['gingham','ผ้าปิกนิก'],['check','หมากรุก'],['grid','ตาราง'],['heart','หัวใจ'],['star','ดาว'],['confetti','กระดาษสี']];
+function pattern(x,k,W,H,T){
+  if(k==='none')return;
+  const u=W*.06;x.save();
+  x.fillStyle=x.strokeStyle=T.light?'rgba(0,0,0,.09)':'rgba(255,255,255,.28)';
+  const shape=(cx,cy,r,kind)=>{x.beginPath();
+    if(kind==='heart'){x.moveTo(cx,cy+r*.75);x.bezierCurveTo(cx-r*1.2,cy,cx-r*.95,cy-r*1.1,cx,cy-r*.4);x.bezierCurveTo(cx+r*.95,cy-r*1.1,cx+r*1.2,cy,cx,cy+r*.75)}
+    else for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;x.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}
+    x.closePath();x.fill()};
+  if(k==='dots'||k==='heart'||k==='star'){
+    let row=0;for(let y=u/2;y<H+u;y+=u,row++)for(let X=(row%2?u:u/2);X<W+u;X+=u){
+      if(k==='dots'){x.beginPath();x.arc(X,y,u*.16,0,7);x.fill()}else shape(X,y,u*.26,k)}
+  }else if(k==='stripe'){x.lineWidth=u*.32;for(let i=-H;i<W+H;i+=u*.75){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}}
+  else if(k==='gingham'){for(let X=0;X<W;X+=u)x.fillRect(X,0,u/2,H);for(let y=0;y<H;y+=u)x.fillRect(0,y,W,u/2)}
+  else if(k==='check'){for(let y=0,r=0;y<H;y+=u,r++)for(let X=(r%2)*u;X<W;X+=u*2)x.fillRect(X,y,u,u)}
+  else if(k==='grid'){x.lineWidth=Math.max(1,W*.002);for(let X=0;X<W;X+=u/2){x.beginPath();x.moveTo(X,0);x.lineTo(X,H);x.stroke()}for(let y=0;y<H;y+=u/2){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}}
+  else if(k==='confetti'){let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,C=['#ff3d7f','#ffd23f','#3d6fe0','#1aa27a','#8a5cff','#ff8a3d'];
+    for(let i=0,n=W*H/(u*u)*1.3;i<n;i++){x.save();x.translate(rnd()*W,rnd()*H);x.rotate(rnd()*3);x.globalAlpha=.85;x.fillStyle=C[i%C.length];x.fillRect(-u*.14,-u*.06,u*.28,u*.12);x.restore()}}
+  x.restore();
+}
 const FILTERS=[
   {k:'none',n:'ปกติ',css:'none'},
   {k:'soft',n:'ผิวใส',css:'brightness(1.1) contrast(.88) saturate(1.1)'},
@@ -153,12 +180,17 @@ const FILTERS=[
   {k:'cool',n:'โทนเย็น',css:'saturate(.9) brightness(1.04) hue-rotate(-8deg)'}
 ];
 const TIMERS=[3,5,10];
+const FONTS=[['Mitr',600,'มาตรฐาน'],['Kanit',700,'ตัวหนา'],['Prompt',400,'มินิมอล'],['Mali',600,'กลมน่ารัก'],['Itim',400,'ลายมือ'],['Sriracha',400,'ลายมือหวัด'],['Pattaya',400,'ตัวโค้ง'],['Charm',700,'ตัวเขียนหวาน']];
+const fontStr=(i,px)=>{const f=FONTS[i]||FONTS[0];return f[1]+' '+px+'px '+f[0]+', sans-serif'};
 const STK=[
-  {k:'heart',n:'หัวใจ'},{k:'star',n:'ดาว'},{k:'spark',n:'วิบวับ'},
-  {k:'t',n:'ปัง!',col:'#ff3d7f'},{k:'t',n:'น่ารัก',col:'#8a5cff'},{k:'t',n:'BFF',col:'#1aa27a'}
+  {k:'heart',n:'หัวใจ'},{k:'star',n:'ดาว'},{k:'spark',n:'วิบวับ'},{k:'flower',n:'ดอกไม้'},
+  {k:'bow',n:'โบว์'},{k:'cloud',n:'ก้อนเมฆ'},{k:'crown',n:'มงกุฎ'},{k:'smile',n:'หน้ายิ้ม'},
+  {k:'rainbow',n:'สายรุ้ง'},{k:'fly',n:'ผีเสื้อ'},
+  {k:'t',n:'ปัง!',col:'#ff3d7f'},{k:'t',n:'น่ารัก',col:'#8a5cff'},{k:'t',n:'สวยมาก',col:'#e8344e'},
+  {k:'t',n:'คิดถึง',col:'#3d6fe0'},{k:'t',n:'BFF',col:'#1aa27a'},{k:'t',n:'LOVE',col:'#ff7aa8'},{k:'t',n:'Happy',col:'#ff8a3d'}
 ];
 
-let S={layout:'strip4',theme:0,filter:'none',timer:3,caption:'วันนี้น่ารัก',date:false};
+let S={layout:'strip4',theme:0,pat:'none',filter:'none',timer:3,caption:'วันนี้น่ารัก',font:0,cap2:'',font2:3,ssize:1,date:false};
 let shots=[],stickers=[],pick=-1,stream=null,facing='user',live=false,busy=false,actx=null,dl=null,blob=null,cache={},url=null,out=document.createElement('canvas');
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -176,17 +208,23 @@ function chips(el,items,isOn,onPick,label){
 }
 const txt=(b,t)=>{b.textContent=t};
 
+function drawPats(){
+  chips($('#pat'),PATS,p=>p[0]===S.pat,p=>{S.pat=p[0];render()},(b,p)=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),T=THEMES[S.theme]||THEMES[0];x.fillStyle=T.bg;x.fillRect(0,0,96,96);pattern(x,p[0],300,96,T);b.append(c,p[1])});
+}
 function drawUI(){
   chips($('#lay'),Object.keys(LAYOUTS),k=>k===S.layout,k=>{if(busy)return;S.layout=k;shots=[];slots();dots()},(b,k)=>txt(b,LAYOUTS[k].n));
   chips($('#tim'),TIMERS,t=>t===S.timer,t=>{S.timer=t},(b,t)=>txt(b,t+' วินาที'));
   const fl=(el)=>chips(el,FILTERS,f=>f.k===S.filter,f=>{S.filter=f.k;$('#v').style.filter=f.css;drawUI();if($('#deco').classList.contains('on'))render()},(b,f)=>txt(b,f.n));
   fl($('#fil2'));
-  chips($('#thm'),THEMES,(t,i)=>i===S.theme,(t,i)=>{S.theme=i;render()},(b,t)=>{b.style.background=t.bg;b.setAttribute('aria-label','กรอบสี'+t.n)});
+  chips($('#thm'),THEMES,(t,i)=>i===S.theme,(t,i)=>{S.theme=i;drawPats();render()},(b,t)=>{b.style.background=t.bg;b.setAttribute('aria-label','กรอบสี'+t.n);b.title=t.n});
+  drawPats();
   chips($('#stk'),STK,(s,i)=>i===pick,(s,i)=>{pick=pick===i?-1:i;$('#tapHint').textContent=pick<0?'เลือก แล้วแตะบนรูป':'แตะบนรูปเพื่อแปะ “'+s.n+'”'},(b,s)=>{
     b.setAttribute('aria-label',s.n);const c=document.createElement('canvas');c.width=c.height=96;
-    sticker(c.getContext('2d'),s,48,48,s.k==='t'?70:80,0);b.appendChild(c)});
+    sticker(c.getContext('2d'),s,48,48,s.k==='t'?(s.n.length>4?52:66):80,0);b.appendChild(c)});
   $('#v').style.filter=FILTERS.find(f=>f.k===S.filter).css;
-  $('#cap').value=S.caption;$('#dt').checked=!!S.date;
+  $('#cap').value=S.caption;$('#cap2').value=S.cap2||'';
+  chips($('#ssz'),['เล็ก','กลาง','ใหญ่'],(t,i)=>i===S.ssize,(t,i)=>{S.ssize=i},(b,t)=>txt(b,'ขนาด'+t));
+  for(const [id,key] of [['#fnt1','font'],['#fnt2','font2']])chips($(id),FONTS,(f,i)=>i===S[key],(f,i)=>{S[key]=i;render()},(b,f)=>{b.textContent='สวัสดี Aa';b.style.fontFamily=f[0]+',sans-serif';b.style.fontWeight=f[1];b.setAttribute('aria-label','ฟอนต์'+f[2]);b.title=f[2]});$('#dt').checked=!!S.date;
 }
 
 /* ---------- camera ---------- */
@@ -274,30 +312,43 @@ function filt(i){
 }
 function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
 function sticker(x,s,cx,cy,sz,rot){
-  x.save();x.translate(cx,cy);x.rotate(rot);x.lineJoin='round';x.strokeStyle='#fff';x.lineWidth=sz*.1;
-  if(s.k==='t'){
-    x.font='600 '+Math.round(sz*.42)+'px Mitr, sans-serif';
-    const w=x.measureText(s.n).width+sz*.5,h=sz*.66;
+  x.save();x.translate(cx,cy);x.rotate(rot);x.lineJoin='round';x.lineCap='round';x.strokeStyle='#fff';x.lineWidth=sz*.1;
+  const C=(X,Y,r)=>{x.moveTo(X+r,Y);x.arc(X,Y,r,0,7)};
+  const part=(build,fill,stroke)=>{x.beginPath();build();x.closePath();x.strokeStyle=stroke||'#fff';x.stroke();x.fillStyle=fill;x.fill()};
+  const k=s.k,z=sz;
+  if(k==='t'){
+    x.font='600 '+Math.round(z*.42)+'px Mitr, sans-serif';
+    const w=x.measureText(s.n).width+z*.5,h=z*.66;
     rr(x,-w/2,-h/2,w,h,h/2);x.stroke();x.fillStyle=s.col;x.fill();
-    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(s.n,0,sz*.03);
-  }else{
-    x.beginPath();
-    if(s.k==='heart'){x.moveTo(0,sz*.38);x.bezierCurveTo(-sz*.62,0,-sz*.48,-sz*.55,0,-sz*.2);x.bezierCurveTo(sz*.48,-sz*.55,sz*.62,0,0,sz*.38);x.fillStyle='#ff3d7f'}
-    else{const pts=s.k==='star'?5:4,r1=sz*.5,r2=s.k==='star'?sz*.22:sz*.12;
-      for(let i=0;i<pts*2;i++){const a=-Math.PI/2+i*Math.PI/pts,r=i%2?r2:r1;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
-      x.fillStyle=s.k==='star'?'#ffd23f':'#ffffff';if(s.k==='spark')x.strokeStyle='#ff3d7f'}
-    x.closePath();x.stroke();x.fill();
-  }
+    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(s.n,0,z*.03);
+  }else if(k==='heart')part(()=>{x.moveTo(0,z*.38);x.bezierCurveTo(-z*.62,0,-z*.48,-z*.55,0,-z*.2);x.bezierCurveTo(z*.48,-z*.55,z*.62,0,0,z*.38)},'#ff3d7f');
+  else if(k==='star'||k==='spark'){const n=k==='star'?5:4,r2=k==='star'?z*.22:z*.12;
+    part(()=>{for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,r=i%2?r2:z*.5;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}},k==='star'?'#ffd23f':'#fff',k==='spark'?'#ff3d7f':'#fff')}
+  else if(k==='flower'){const P=()=>{for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;C(Math.cos(a)*z*.23,Math.sin(a)*z*.23,z*.19)}};
+    x.beginPath();P();x.stroke();x.fillStyle='#ff8fb8';x.fill();x.beginPath();C(0,0,z*.14);x.fillStyle='#ffd23f';x.fill()}
+  else if(k==='bow'){const B=()=>{x.moveTo(0,0);x.bezierCurveTo(-z*.25,-z*.35,-z*.6,-z*.25,-z*.45,z*.05);x.bezierCurveTo(-z*.35,z*.25,-z*.15,z*.1,0,0);x.bezierCurveTo(z*.15,z*.1,z*.35,z*.25,z*.45,z*.05);x.bezierCurveTo(z*.6,-z*.25,z*.25,-z*.35,0,0);
+      x.moveTo(-z*.05,z*.05);x.lineTo(-z*.25,z*.45);x.lineTo(-z*.08,z*.38);x.lineTo(0,z*.08);x.moveTo(z*.05,z*.05);x.lineTo(z*.25,z*.45);x.lineTo(z*.08,z*.38);x.lineTo(0,z*.08)};
+    x.beginPath();B();x.stroke();x.fillStyle='#e8344e';x.fill();x.beginPath();C(0,z*.02,z*.09);x.fillStyle='#b81d38';x.fill()}
+  else if(k==='cloud'){x.beginPath();C(-z*.24,z*.06,z*.19);C(0,-z*.08,z*.26);C(z*.25,z*.06,z*.19);x.rect(-z*.24,z*.02,z*.49,z*.23);
+    x.strokeStyle='#9ccfff';x.stroke();x.fillStyle='#fff';x.fill()}
+  else if(k==='crown')part(()=>{[[-.45,.28],[-.45,-.22],[-.22,.02],[0,-.36],[.22,.02],[.45,-.22],[.45,.28]].forEach(([a,b])=>x.lineTo(a*z,b*z))},'#ffd23f','#c99a00');
+  else if(k==='smile'){x.beginPath();C(0,0,z*.42);x.stroke();x.fillStyle='#ffd23f';x.fill();x.fillStyle='#3a2400';
+    x.beginPath();x.ellipse(-z*.14,-z*.1,z*.045,z*.07,0,0,7);x.ellipse(z*.14,-z*.1,z*.045,z*.07,0,0,7);x.fill();
+    x.beginPath();x.arc(0,z*.02,z*.2,.2*Math.PI,.8*Math.PI);x.lineWidth=z*.05;x.strokeStyle='#3a2400';x.stroke()}
+  else if(k==='rainbow'){const cols=['#ff5c7a','#ffb13d','#ffe14d','#5ed39b','#5aa9ff','#a27bff'],lw=z*.065;
+    x.beginPath();x.arc(0,z*.2,z*.5-lw*2.5,Math.PI,0);x.lineWidth=lw*7;x.strokeStyle='#fff';x.stroke();
+    cols.forEach((c,i)=>{x.beginPath();x.arc(0,z*.2,z*.5-lw*(i+.5),Math.PI,0);x.lineWidth=lw;x.strokeStyle=c;x.stroke()})}
+  else if(k==='fly'){const W2=()=>{x.ellipse(-z*.2,-z*.12,z*.2,z*.16,-.5,0,7);x.ellipse(z*.2,-z*.12,z*.2,z*.16,.5,0,7);x.ellipse(-z*.15,z*.16,z*.13,z*.11,.4,0,7);x.ellipse(z*.15,z*.16,z*.13,z*.11,-.4,0,7)};
+    x.beginPath();W2();x.stroke();x.fillStyle='#8a5cff';x.fill();x.beginPath();x.ellipse(0,0,z*.045,z*.25,0,0,7);x.fillStyle='#2a1658';x.fill()}
   x.restore();
 }
 async function render(){
-  try{await Promise.all([document.fonts.load('600 40px Mitr'),document.fonts.load('400 20px Sarabun')])}catch(e){}
+  try{await Promise.all([document.fonts.load(fontStr(S.font,40)),document.fonts.load(fontStr(S.font2,40)),document.fonts.load('400 20px Sarabun')])}catch(e){}
   const L=LAYOUTS[S.layout],T=THEMES[S.theme],W=L.W,gap=W*.025,pw=L.pw,ph=pw*.75;
   const pad=(W-L.cols*pw-(L.cols-1)*gap)/2,rows=Math.ceil(L.c/L.cols),foot=W*L.f;
   const bottom=pad+rows*ph+(rows-1)*gap,H=Math.round(bottom+foot);
   out.width=W;out.height=H;const x=out.getContext('2d');
-  x.fillStyle=T.bg;x.fillRect(0,0,W,H);
-  if(T.dot){x.fillStyle=T.dot;const st=W*.045;for(let yy=st/2;yy<H;yy+=st)for(let xx=st/2;xx<W;xx+=st){x.beginPath();x.arc(xx,yy,W*.006,0,7);x.fill()}}
+  x.fillStyle=T.bg;x.fillRect(0,0,W,H);pattern(x,S.pat,W,H,T);
   for(let i=0;i<L.c;i++){
     const X=pad+(i%L.cols)*(pw+gap),Y=pad+Math.floor(i/L.cols)*(ph+gap);
     x.save();rr(x,X,Y,pw,ph,W*.018);x.clip();
@@ -306,12 +357,14 @@ async function render(){
   }
   const fs=Math.round(W*(L.cols>1?.05:.068));
   x.fillStyle=T.ink;x.textAlign='center';x.textBaseline='middle';
-  x.font='600 '+fs+'px Mitr, sans-serif';x.fillText(S.caption||'',W/2,bottom+foot*(S.date?.42:.5),W-pad*2);
+  const two=!!(S.cap2||'').trim(),y1=two?(S.date?.3:.36):(S.date?.42:.5);
+  x.font=fontStr(S.font,fs);x.fillText(S.caption||'',W/2,bottom+foot*y1,W-pad*2);
+  if(two){x.font=fontStr(S.font2,Math.round(fs*.62));x.fillText(S.cap2,W/2,bottom+foot*(S.date?.58:.68),W-pad*2)}
   x.globalAlpha=.75;x.font='400 '+Math.round(fs*.5)+'px Sarabun, sans-serif';
-  if(S.date)x.fillText(new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}),W/2,bottom+foot*.72);
+  if(S.date)x.fillText(new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}),W/2,bottom+foot*(two?.82:.72));
   x.globalAlpha=1;
   const base=Math.min(W,H)*(L.cols>1?.12:.16);
-  stickers.forEach(s=>sticker(x,STK[s.i],s.x*W,s.y*H,base,s.r));
+  stickers.forEach(s=>sticker(x,STK[s.i],s.x*W,s.y*H,base*(s.s||1),s.r));
   out.toBlob(b=>{if(!b)return;blob=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('#res').src=url},'image/jpeg',.92);
 }
 function toDeco(){$('#shoot').classList.remove('on');$('#deco').classList.add('on');scrollTo(0,0);render()}
@@ -323,10 +376,11 @@ $('#flip').onclick=()=>{if(busy)return;facing=facing==='user'?'environment':'use
 $('#res').onclick=e=>{
   if(pick<0){toast('เลือกสติกเกอร์ด้านล่างก่อน แล้วแตะบนรูป');return}
   const r=e.currentTarget.getBoundingClientRect();
-  stickers.push({i:pick,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,r:(Math.random()-.5)*.5});render();
+  stickers.push({i:pick,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,r:(Math.random()-.5)*.5,s:[.7,1,1.4][S.ssize]});render();
 };
 $('#undo').onclick=()=>{stickers.pop();render()};
 $('#clr').onclick=()=>{stickers=[];render()};
+$('#cap2').oninput=e=>{S.cap2=e.target.value;clearTimeout(render.t);render.t=setTimeout(render,150)};
 $('#cap').oninput=e=>{S.caption=e.target.value;clearTimeout(render.t);render.t=setTimeout(render,150)};
 $('#again').onclick=toShoot;
 $('#dt').onchange=e=>{S.date=e.target.checked;render()};
@@ -352,7 +406,7 @@ $('#save').onclick=async()=>{
 };
 
 function start(d){
-  if(d&&d.layout&&LAYOUTS[d.layout])Object.assign(S,d);
+  if(d&&d.layout&&LAYOUTS[d.layout])Object.assign(S,d);if(!THEMES[S.theme])S.theme=0;if(!PATS.some(p=>p[0]===S.pat))S.pat='none';
   drawUI();slots();dots();cam();
 }
 const hot=window.claude&&window.claude.hot;
