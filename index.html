@@ -182,6 +182,11 @@ const TIMERS=[0,3,5,10];
 const FONTS=[['Mitr',600,'มาตรฐาน'],['Kanit',700,'ตัวหนา'],['Prompt',400,'มินิมอล'],['Mali',600,'กลมน่ารัก'],['Itim',400,'ลายมือ'],['Sriracha',400,'ลายมือหวัด'],['Pattaya',400,'ตัวโค้ง'],['Charm',700,'ตัวเขียนหวาน'],['Dancing Script',700,'ตัวเขียนอังกฤษ',1],['Pacifico',400,'ตัวเขียนอังกฤษหนา',1],['Great Vibes',400,'ตัวเขียนอังกฤษหรู',1],['Satisfy',400,'ตัวเขียนอังกฤษ',1],['Caveat',700,'ลายมืออังกฤษ',1]];
 const fontStr=(i,px)=>{const f=FONTS[i]||FONTS[0];return f[1]+' '+px+'px "'+f[0]+'", Itim, sans-serif'};
 const STK=[
+  {k:'heart',g:['#ff6fa5','#ffc2da','#d6336f'],n:'หัวใจกากเพชรชมพู'},{k:'heart',g:['#e8344e','#ff9aa8','#a8122c'],n:'หัวใจกากเพชรแดง'},
+  {k:'star',g:['#f5c542','#fff1a8','#c48a10'],n:'ดาวกากเพชรทอง'},{k:'star',g:['#c9ccd6','#ffffff','#8a8f9e'],n:'ดาวกากเพชรเงิน'},
+  {k:'spark',g:['#e3e6ee','#ffffff','#9aa0b2'],n:'วิบวับกากเพชรเงิน'},{k:'spark',g:['#f5c542','#fff1a8','#c48a10'],n:'วิบวับกากเพชรทอง'},
+  {k:'bow',g:['#ff8fb8','#ffd6e6','#d94f85'],n:'โบว์กากเพชร'},{k:'moon',g:['#f5c542','#fff1a8','#c48a10'],n:'พระจันทร์กากเพชร'},
+  {k:'heart',g:['#b48cff','#e6d9ff','#7a4fd6'],n:'หัวใจกากเพชรม่วง'},{k:'star',g:['#7cc3ff','#dff0ff','#3d84d6'],n:'ดาวกากเพชรฟ้า'},
   {k:'heart',n:'หัวใจ'},{k:'star',n:'ดาว'},{k:'spark',n:'วิบวับ'},{k:'flower',n:'ดอกไม้'},
   {k:'bow',n:'โบว์'},{k:'cloud',n:'ก้อนเมฆ'},{k:'crown',n:'มงกุฎ'},{k:'smile',n:'หน้ายิ้ม'},
   {k:'rainbow',n:'สายรุ้ง'},{k:'fly',n:'ผีเสื้อ'},
@@ -225,7 +230,7 @@ function drawUI(){
   chips($('#cbg'),THEMES,(t,i)=>i===S.cbg,(t,i)=>{S.cbg=i},(b,t)=>{b.style.background=t.bg;b.setAttribute('aria-label','พื้นหลังคลิปสี'+t.n);b.title=t.n});
   chips($('#stk'),STK,(s,i)=>i===pick,(s,i)=>{pick=pick===i?-1:i;$('#tapHint').textContent=pick<0?'เลือก แล้วแตะบนรูป':'แตะบนรูปเพื่อแปะ “'+s.n+'”'},(b,s)=>{
     b.setAttribute('aria-label',s.n);const c=document.createElement('canvas');c.width=c.height=96;
-    sticker(c.getContext('2d'),s,48,48,s.k==='t'?(s.n.length>4?52:66):80,0);b.appendChild(c)});
+    sticker(c.getContext('2d'),s,48,48,s.k==='t'?(s.n.length>4?52:66):80,0,99);b.appendChild(c)});
   $('#v').style.filter=FILTERS.find(f=>f.k===S.filter).css;
   $('#cap').value=S.caption;$('#cap2').value=S.cap2||'';
   chips($('#ssz'),['เล็ก','กลาง','ใหญ่'],(t,i)=>i===S.ssize,(t,i)=>{S.ssize=i},(b,t)=>txt(b,'ขนาด'+t));
@@ -333,7 +338,23 @@ function filt(i){
   x.putImageData(d,0,0);return cache[key]=o;
 }
 function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
-function sticker(x,s,cx,cy,sz,rot){
+function glitter(x,s,cx,cy,z,rot,seed){
+  let sd=(seed||7)%2147483646+1;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  x.save();x.translate(cx,cy);x.rotate(rot);x.beginPath();
+  if(s.k==='heart'){x.moveTo(0,z*.4);x.bezierCurveTo(-z*.64,0,-z*.5,-z*.56,0,-z*.2);x.bezierCurveTo(z*.5,-z*.56,z*.64,0,0,z*.4)}
+  else if(s.k==='star'||s.k==='spark'){const n=s.k==='star'?5:4,r2=s.k==='star'?z*.23:z*.13;for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,r=i%2?r2:z*.52;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}}
+  else if(s.k==='moon'){x.arc(0,0,z*.42,Math.PI*.35,Math.PI*1.65,false);x.arc(z*.2,-z*.05,z*.34,Math.PI*1.5,Math.PI*.45,true)}
+  else if(s.k==='bow'){x.moveTo(0,0);x.bezierCurveTo(-z*.25,-z*.35,-z*.6,-z*.25,-z*.45,z*.05);x.bezierCurveTo(-z*.35,z*.25,-z*.15,z*.1,0,0);x.bezierCurveTo(z*.15,z*.1,z*.35,z*.25,z*.45,z*.05);x.bezierCurveTo(z*.6,-z*.25,z*.25,-z*.35,0,0);
+    x.moveTo(-z*.04,z*.04);x.lineTo(-z*.24,z*.46);x.lineTo(-z*.07,z*.39);x.lineTo(0,z*.08);x.lineTo(z*.07,z*.39);x.lineTo(z*.24,z*.46);x.lineTo(z*.04,z*.04);x.closePath();
+    x.moveTo(z*.1,0);x.arc(0,0,z*.1,0,7)}
+  x.closePath();x.lineJoin='round';x.lineWidth=z*.1;x.strokeStyle='#fff';x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=z*.08;x.stroke();x.shadowColor='transparent';
+  x.clip();const [m,l,d]=s.g,gr=x.createLinearGradient(-z*.5,-z*.5,z*.5,z*.5);gr.addColorStop(0,l);gr.addColorStop(.45,m);gr.addColorStop(1,d);x.fillStyle=gr;x.fillRect(-z,-z,z*2,z*2);
+  const n=Math.round(260+z*1.2);for(let i=0;i<n;i++){const px=(rnd()-.5)*z*1.2,py=(rnd()-.5)*z*1.2,r=z*(.008+rnd()*.03),q=rnd();x.fillStyle=q<.35?d:q<.7?l:q<.9?m:'#ffffff';x.globalAlpha=.55+rnd()*.45;x.beginPath();x.arc(px,py,r,0,7);x.fill()}
+  x.globalAlpha=1;x.fillStyle='#fff';for(let i=0;i<5;i++){const px=(rnd()-.5)*z*.7,py=(rnd()-.5)*z*.7,r=z*(.05+rnd()*.05);x.beginPath();for(let j=0;j<8;j++){const a=j*Math.PI/4,q=j%2?r*.15:r;x.lineTo(px+Math.cos(a)*q,py+Math.sin(a)*q)}x.closePath();x.fill()}
+  x.restore();
+}
+function sticker(x,s,cx,cy,sz,rot,seed){
+  if(s.g)return glitter(x,s,cx,cy,sz,rot,seed);
   x.save();x.translate(cx,cy);x.rotate(rot);x.lineJoin='round';x.lineCap='round';x.strokeStyle='#fff';x.lineWidth=sz*.1;
   const C=(X,Y,r)=>{x.moveTo(X+r,Y);x.arc(X,Y,r,0,7)};
   const part=(build,fill,stroke)=>{x.beginPath();build();x.closePath();x.strokeStyle=stroke||'#fff';x.stroke();x.fillStyle=fill;x.fill()};
@@ -508,7 +529,7 @@ async function render(){
   try{await Promise.all([document.fonts.load(fontStr(S.font,40)),document.fonts.load(fontStr(S.font2,40)),document.fonts.load('400 20px Sarabun')])}catch(e){}
   const x=compose(out,S.frame,true),W=out.width,H=out.height,L=LAYOUTS[S.layout];
   const base=Math.min(W,H)*(L.cols>1?.12:.16);
-  stickers.forEach(s=>sticker(x,STK[s.i],s.x*W,s.y*H,base*(s.s||1),s.r));
+  stickers.forEach(s=>sticker(x,STK[s.i],s.x*W,s.y*H,base*(s.s||1),s.r,s.seed));
   out.toBlob(b=>{if(!b)return;blob=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('#res').src=url},'image/jpeg',.92);
 }
 function toDeco(){$('#shoot').classList.remove('on');$('#deco').classList.add('on');scrollTo(0,0);drawFrames();render()}
@@ -520,7 +541,7 @@ $('#flip').onclick=()=>{if(busy)return;facing=facing==='user'?'environment':'use
 $('#res').onclick=e=>{
   if(pick<0){toast('เลือกสติกเกอร์ด้านล่างก่อน แล้วแตะบนรูป');return}
   const r=e.currentTarget.getBoundingClientRect();
-  stickers.push({i:pick,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,r:(Math.random()-.5)*.5,s:[.7,1,1.4][S.ssize]});render();
+  stickers.push({i:pick,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,r:(Math.random()-.5)*.5,s:[.7,1,1.4][S.ssize],seed:Math.floor(Math.random()*1e9)});render();
 };
 $('#undo').onclick=()=>{stickers.pop();render()};
 $('#clr').onclick=()=>{stickers=[];render()};
