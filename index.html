@@ -370,17 +370,7 @@ function cherry(x,cx,cy,r){x.strokeStyle='#2f8a4a';x.lineWidth=r*.18;x.lineCap='
   x.fillStyle='#e8344e';x.beginPath();x.arc(cx-r*.5,cy+r*.2,r*.55,0,7);x.arc(cx+r*.6,cy+r*.3,r*.55,0,7);x.fill();x.fillStyle='#fff9';x.beginPath();x.arc(cx-r*.7,cy,r*.13,0,7);x.arc(cx+r*.4,cy+r*.1,r*.13,0,7);x.fill()}
 const FRAMES=[
   {k:'plain',n:'เรียบ'},
-  {k:'film',n:'ฟิล์ม',side:.13},
-  {k:'stamp',n:'แสตมป์',side:.11,top:.11,foot:.1,def:'#7a1020'},
-  {k:'house',n:'บ้าน',side:.11,top:.34,foot:.24,tt:.5,def:'#a9d8ff'},
-  {k:'picnic',n:'ปิกนิก',side:.11,top:.1,foot:.03,def:'#3fae6a'},
-  {k:'scrap',n:'สมุดภาพ',side:.1,top:.1,foot:.03,def:'#f3e6cf'},
-  {k:'love',n:'จดหมายรัก',side:.1,top:.15,foot:.06,def:'#ffdbe7'},
-  {k:'shapes',n:'รูปทรง',side:.1,top:.09,foot:.03,def:'#3fae6a'},
-  {k:'window',n:'หน้าต่าง',side:.12,top:.1,foot:.08,def:'#3d6fe0'},
-  {k:'garden',n:'สวนดอกไม้',side:.1,top:.17,foot:.22,th:.42,def:'#a9d8ff'},
-  {k:'pearl',n:'กรอบมุก',side:.12,top:.12,foot:.08,def:'#ffd23f'},
-  {k:'scallop',n:'ขอบหยัก',side:.11,top:.1,foot:.05,def:'#a8e6cf'}
+  {k:'film',n:'ฟิล์ม',side:.13}
 ];
 function dHat(x,cx,cy,r,lw,rot){x.save();x.translate(cx,cy);x.rotate(rot);x.lineJoin='round';x.lineWidth=lw*2;x.strokeStyle=OL;
   x.beginPath();x.moveTo(-r,r*.2);x.quadraticCurveTo(-r*.2,-r*1.2,r*.9,-r*.6);x.lineTo(r*.6,r*.2);x.closePath();x.stroke();x.fillStyle='#e8344e';x.fill();
