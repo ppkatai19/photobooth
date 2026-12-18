@@ -61,6 +61,7 @@ h2{font:600 16px/1.2 Mitr,sans-serif;margin:22px 0 10px}
 button:focus-visible,input:focus-visible,label:focus-within{outline:2.5px solid var(--ink);outline-offset:2px}
 .out{display:grid;place-items:center;background:var(--soft);border-radius:20px;padding:16px}
 #res{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;border-radius:4px;box-shadow:0 4px 18px #0002;touch-action:manipulation}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:10px;cursor:pointer}.tog input{width:22px;height:22px;accent-color:#141414}
 .hint{font-size:14px;color:var(--mute);margin:8px 0 0;text-align:center}
 .more{border-top:1px solid var(--line);margin-top:24px;padding-top:4px}
 input[type=text]{width:100%;min-height:48px;font:16px Sarabun,sans-serif;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
@@ -103,10 +104,10 @@ input[type=text]{width:100%;min-height:48px;font:16px Sarabun,sans-serif;padding
   <p class="step"><b>2</b>เก็บรูป</p>
   <div class="out"><img id="res" alt="รูปที่ถ่ายพร้อมกรอบ"></div>
   <div class="acts">
-    <button class="big" id="save" type="button" hidden>บันทึกรูป</button>
+    <button class="big" id="save" type="button">บันทึกรูป</button>
     <button class="ghost" id="again" type="button">ถ่ายใหม่</button>
   </div>
-  <p class="hint">บันทึกไม่ได้? กดค้างที่รูป แล้วเลือก “บันทึกรูปภาพ”</p>
+  <p class="hint">ถ้ายังบันทึกไม่ได้ กดค้างที่รูป แล้วเลือก “บันทึกรูปภาพ”</p>
 
   <div class="more">
     <h2>สติกเกอร์ <span class="hint" id="tapHint" style="font:14px Sarabun,sans-serif">เลือก แล้วแตะบนรูป</span></h2>
@@ -121,6 +122,7 @@ input[type=text]{width:100%;min-height:48px;font:16px Sarabun,sans-serif;padding
     <div class="chips" id="fil2"></div>
     <h2><label for="cap">ข้อความใต้รูป</label></h2>
     <input type="text" id="cap" maxlength="30">
+    <label class="tog"><input type="checkbox" id="dt"> ใส่วันที่ใต้รูป</label>
   </div>
 </section>
 </main>
@@ -156,8 +158,8 @@ const STK=[
   {k:'t',n:'ปัง!',col:'#ff3d7f'},{k:'t',n:'น่ารัก',col:'#8a5cff'},{k:'t',n:'BFF',col:'#1aa27a'}
 ];
 
-let S={layout:'strip4',theme:0,filter:'none',timer:3,caption:'วันนี้น่ารัก'};
-let shots=[],stickers=[],pick=-1,stream=null,facing='user',live=false,busy=false,actx=null,dl=null,cache={},url=null,out=document.createElement('canvas');
+let S={layout:'strip4',theme:0,filter:'none',timer:3,caption:'วันนี้น่ารัก',date:false};
+let shots=[],stickers=[],pick=-1,stream=null,facing='user',live=false,busy=false,actx=null,dl=null,blob=null,cache={},url=null,out=document.createElement('canvas');
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
@@ -184,7 +186,7 @@ function drawUI(){
     b.setAttribute('aria-label',s.n);const c=document.createElement('canvas');c.width=c.height=96;
     sticker(c.getContext('2d'),s,48,48,s.k==='t'?70:80,0);b.appendChild(c)});
   $('#v').style.filter=FILTERS.find(f=>f.k===S.filter).css;
-  $('#cap').value=S.caption;
+  $('#cap').value=S.caption;$('#dt').checked=!!S.date;
 }
 
 /* ---------- camera ---------- */
@@ -304,13 +306,13 @@ async function render(){
   }
   const fs=Math.round(W*(L.cols>1?.05:.068));
   x.fillStyle=T.ink;x.textAlign='center';x.textBaseline='middle';
-  x.font='600 '+fs+'px Mitr, sans-serif';x.fillText(S.caption||'',W/2,bottom+foot*.42,W-pad*2);
+  x.font='600 '+fs+'px Mitr, sans-serif';x.fillText(S.caption||'',W/2,bottom+foot*(S.date?.42:.5),W-pad*2);
   x.globalAlpha=.75;x.font='400 '+Math.round(fs*.5)+'px Sarabun, sans-serif';
-  x.fillText(new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}),W/2,bottom+foot*.72);
+  if(S.date)x.fillText(new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}),W/2,bottom+foot*.72);
   x.globalAlpha=1;
   const base=Math.min(W,H)*(L.cols>1?.12:.16);
   stickers.forEach(s=>sticker(x,STK[s.i],s.x*W,s.y*H,base,s.r));
-  out.toBlob(b=>{if(!b)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('#res').src=url},'image/jpeg',.92);
+  out.toBlob(b=>{if(!b)return;blob=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('#res').src=url},'image/jpeg',.92);
 }
 function toDeco(){$('#shoot').classList.remove('on');$('#deco').classList.add('on');scrollTo(0,0);render()}
 function toShoot(){shots=[];cache={};stickers=[];$('#deco').classList.remove('on');$('#shoot').classList.add('on');slots();dots();scrollTo(0,0)}
@@ -327,11 +329,26 @@ $('#undo').onclick=()=>{stickers.pop();render()};
 $('#clr').onclick=()=>{stickers=[];render()};
 $('#cap').oninput=e=>{S.caption=e.target.value;clearTimeout(render.t);render.t=setTimeout(render,150)};
 $('#again').onclick=toShoot;
+$('#dt').onchange=e=>{S.date=e.target.checked;render()};
 $('#save').onclick=async()=>{
-  const b=await new Promise(r=>out.toBlob(r,'image/png'));
+  if(!blob){toast('รอสักครู่ แล้วกดอีกครั้ง');return}
   const d=new Date(),p=n=>String(n).padStart(2,'0');
-  try{if(!dl)throw 0;await dl.save({filename:'photobooth-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.png',data:b});toast('บันทึกรูปแล้ว')}
-  catch(e){toast('บันทึกไม่สำเร็จ ลองกดค้างที่รูปแล้วเลือก “บันทึกรูปภาพ”')}
+  const name='photobooth-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.jpg';
+  if(dl){try{await dl.save({filename:name,data:blob});toast('บันทึกรูปแล้ว');return}catch(e){}}
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios&&navigator.canShare){
+    const f=new File([blob],name,{type:'image/jpeg'});
+    if(navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f]});return}
+      catch(e){if(e&&e.name==='AbortError')return}
+    }
+  }
+  try{
+    const a=document.createElement('a'),u=URL.createObjectURL(blob);
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),5000);
+    toast('บันทึกรูปแล้ว ดูได้ในโฟลเดอร์ดาวน์โหลดหรือแกลเลอรี');
+  }catch(e){toast('บันทึกไม่สำเร็จ ลองกดค้างที่รูปแล้วเลือก “บันทึกรูปภาพ”')}
 };
 
 function start(d){
@@ -341,7 +358,7 @@ function start(d){
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>S);
 if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
-if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>{dl=x;$('#save').hidden=!x}).catch(()=>{});
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>{dl=x}).catch(()=>{});
 }
 </script>
 </body>
