@@ -95,8 +95,6 @@ input[type=text]{width:100%;min-height:48px;font:16px Sarabun,sans-serif;padding
 
   <h2>แบบรูป</h2>
   <div class="chips" id="lay"></div>
-  <h2>เฟรม <span class="hint" style="font:14px Sarabun,sans-serif">เปลี่ยนทีหลังได้</span></h2>
-  <div class="chips frm" id="frm0"></div>
   <h2>ฟิลเตอร์</h2>
   <div class="chips" id="fil1"></div>
   <div id="timBox" hidden>
@@ -175,19 +173,10 @@ const THEMES=[
 const FILTERS=[
   {k:'none',n:'ปกติ',css:'none'},
   {k:'soft',n:'ผิวใส',css:'brightness(1.1) contrast(.88) saturate(1.1)'},
-  {k:'film',n:'ฟิล์ม',css:'sepia(.3) contrast(.92) saturate(1.15)'},
+  {k:'airy',n:'สว่าง',css:'brightness(1.18) contrast(.9) saturate(.95)'},
   {k:'bw',n:'ขาวดำ',css:'grayscale(1) contrast(1.15)'},
-  {k:'cool',n:'โทนเย็น',css:'saturate(.9) brightness(1.04) hue-rotate(-8deg)'},
-  {k:'warm',n:'โทนอุ่น',css:'sepia(.2) saturate(1.2) brightness(1.04)'},
-  {k:'vivid',n:'สีสด',css:'saturate(1.45) contrast(1.08)'},
-  {k:'pastel',n:'พาสเทล',css:'brightness(1.1) contrast(.8) saturate(.85)'},
-  {k:'pink',n:'ชมพูหวาน',css:'brightness(1.06) sepia(.15) hue-rotate(-20deg) saturate(1.2)'},
-  {k:'airy',n:'สว่างใส',css:'brightness(1.18) contrast(.9) saturate(.95)'},
-  {k:'vintage',n:'วินเทจ',css:'sepia(.45) contrast(.85) brightness(1.05)'},
-  {k:'sepia',n:'ซีเปีย',css:'sepia(.9) contrast(1.05)'},
-  {k:'green',n:'ฟิล์มเขียว',css:'sepia(.2) hue-rotate(40deg) saturate(.9) contrast(.95)'},
-  {k:'noir',n:'ขาวดำเข้ม',css:'grayscale(1) contrast(1.5) brightness(.95)'},
-  {k:'fade',n:'ซีดจาง',css:'contrast(.75) brightness(1.08) saturate(.7)'}
+  {k:'film',n:'ฟิล์ม',css:'sepia(.3) contrast(.92) saturate(1.15)'},
+  {k:'vivid',n:'สีสด',css:'saturate(1.45) contrast(1.08)'}
 ];
 const TIMERS=[0,3,5,10];
 const FONTS=[['Mitr',600,'มาตรฐาน'],['Kanit',700,'ตัวหนา'],['Prompt',400,'มินิมอล'],['Mali',600,'กลมน่ารัก'],['Itim',400,'ลายมือ'],['Sriracha',400,'ลายมือหวัด'],['Pattaya',400,'ตัวโค้ง'],['Charm',700,'ตัวเขียนหวาน'],['Dancing Script',700,'ตัวเขียนอังกฤษ',1],['Pacifico',400,'ตัวเขียนอังกฤษหนา',1],['Great Vibes',400,'ตัวเขียนอังกฤษหรู',1],['Satisfy',400,'ตัวเขียนอังกฤษ',1],['Caveat',700,'ลายมืออังกฤษ',1]];
@@ -219,13 +208,13 @@ function chips(el,items,isOn,onPick,label){
 const txt=(b,t)=>{b.textContent=t};
 
 function drawFrames(){
-  for(const id of ['#frm0','#frm'])chips($(id),FRAMES,f=>f.k===S.frame,f=>{S.frame=f.k;if(f.def){const i=THEMES.findIndex(t=>t.bg===f.def);if(i>=0)S.theme=i}drawUI();if($('#deco').classList.contains('on'))render()},(b,f)=>{
+  for(const id of ['#frm'])chips($(id),FRAMES,f=>f.k===S.frame,f=>{S.frame=f.k;if(f.def){const i=THEMES.findIndex(t=>t.bg===f.def);if(i>=0)S.theme=i}drawUI();if($('#deco').classList.contains('on'))render()},(b,f)=>{
     const big=document.createElement('canvas'),ti=f.def?THEMES.findIndex(t=>t.bg===f.def):S.theme;compose(big,f.k,false,f.k===S.frame?S.theme:ti);
     const c=document.createElement('canvas');c.width=128;c.height=192;const x=c.getContext('2d'),sc=Math.min(128/big.width,192/big.height),w=big.width*sc,h=big.height*sc;
     x.drawImage(big,(128-w)/2,(192-h)/2,w,h);b.append(c,f.n)});
 }
 function drawUI(){
-  chips($('#lay'),Object.keys(LAYOUTS),k=>k===S.layout,k=>{if(busy)return;S.layout=k;shots=[];slots();dots();goLabel();drawFrames()},(b,k)=>txt(b,LAYOUTS[k].n));
+  chips($('#lay'),Object.keys(LAYOUTS),k=>k===S.layout,k=>{if(busy)return;S.layout=k;shots=[];slots();dots();goLabel()},(b,k)=>txt(b,LAYOUTS[k].n));
   chips($('#tim'),TIMERS,t=>t===S.timer,t=>{if(busy)return;S.timer=t;shots=[];dots();goLabel()},(b,t)=>txt(b,t?t+' วินาที':'ไม่ตั้งเวลา'));
   const fl=(el)=>chips(el,FILTERS,f=>f.k===S.filter,f=>{S.filter=f.k;$('#v').style.filter=f.css;drawUI();if($('#deco').classList.contains('on'))render()},(b,f)=>txt(b,f.n));
   fl($('#fil1'));fl($('#fil2'));
@@ -337,17 +326,8 @@ function filt(i){
     if(k==='bw'){let y=.299*r+.587*g+.114*b;y=(y-128)*1.18+128;r=g=b=y}
     else if(k==='film'){const n=(Math.random()-.5)*16;r=r*.86+30+n;g=g*.86+20+n;b=b*.8+12+n}
     else if(k==='soft'){r=r*.88+36;g=g*.87+28;b=b*.87+28}
-    else if(k==='cool'){r=r*.92+4;g=g*.97+8;b=b*.94+26}
-    else if(k==='warm'){r=r*1.05+14;g=g*1.0+6;b=b*.88}
     else if(k==='vivid'){const y=.299*r+.587*g+.114*b;r=y+(r-y)*1.5;g=y+(g-y)*1.5;b=y+(b-y)*1.5;r=(r-128)*1.08+128;g=(g-128)*1.08+128;b=(b-128)*1.08+128}
-    else if(k==='pastel'){const y=.299*r+.587*g+.114*b;r=(y+(r-y)*.85)*.78+52;g=(y+(g-y)*.85)*.78+48;b=(y+(b-y)*.85)*.78+56}
-    else if(k==='pink'){r=r*.92+34;g=g*.9+18;b=b*.9+26}
     else if(k==='airy'){r=r*.85+46;g=g*.85+46;b=b*.84+50}
-    else if(k==='vintage'){const n=(Math.random()-.5)*20,y=.299*r+.587*g+.114*b;r=(y*.4+r*.6)*.78+48+n;g=(y*.4+g*.6)*.76+38+n;b=(y*.4+b*.6)*.7+28+n}
-    else if(k==='sepia'){const y=.299*r+.587*g+.114*b;r=y*1.07+22;g=y*.95+10;b=y*.78}
-    else if(k==='green'){const n=(Math.random()-.5)*14;r=r*.84+18+n;g=g*.9+26+n;b=b*.82+22+n}
-    else if(k==='noir'){let y=.299*r+.587*g+.114*b;y=(y-128)*1.55+122;r=g=b=y+(Math.random()-.5)*10}
-    else if(k==='fade'){const y=.299*r+.587*g+.114*b;r=(y+(r-y)*.7)*.72+60;g=(y+(g-y)*.7)*.72+58;b=(y+(b-y)*.7)*.72+60}
     p[j]=r;p[j+1]=g;p[j+2]=b;
   }
   x.putImageData(d,0,0);return cache[key]=o;
@@ -638,7 +618,7 @@ $('#saveClip').onclick=()=>{if(clipBlob)saveFile(clipBlob,'photobooth-'+stamp()+
 
 
 function start(d){
-  if(d&&d.layout&&LAYOUTS[d.layout])Object.assign(S,d);if(!THEMES[S.theme])S.theme=0;if(!FRAMES.some(f=>f.k===S.frame))S.frame='plain';
+  if(d&&d.layout&&LAYOUTS[d.layout])Object.assign(S,d);if(!THEMES[S.theme])S.theme=0;if(!FRAMES.some(f=>f.k===S.frame))S.frame='plain';if(!FILTERS.some(f=>f.k===S.filter))S.filter='none';
   drawUI();slots();dots();cam();
 }
 const hot=window.claude&&window.claude.hot;
