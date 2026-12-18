@@ -380,11 +380,7 @@ const FRAMES=[
   {k:'window',n:'หน้าต่าง',side:.12,top:.1,foot:.08,def:'#3d6fe0'},
   {k:'garden',n:'สวนดอกไม้',side:.1,top:.17,foot:.22,th:.42,def:'#a9d8ff'},
   {k:'pearl',n:'กรอบมุก',side:.12,top:.12,foot:.08,def:'#ffd23f'},
-  {k:'scallop',n:'ขอบหยัก',side:.11,top:.1,foot:.05,def:'#a8e6cf'},
-  {k:'xshapes',n:'คริสต์มาส',side:.1,top:.09,foot:.03,def:'#3fae6a'},
-  {k:'xwindow',n:'หน้าต่างคริสต์มาส',side:.12,top:.1,foot:.08,def:'#3d6fe0'},
-  {k:'xpolar',n:'โพลารอยด์คริสต์มาส',side:.11,top:.1,foot:.05,def:'#5aa9ff'},
-  {k:'xhouse',n:'บ้านหิมะ',side:.12,top:.36,foot:.12,def:'#3fae6a'}
+  {k:'scallop',n:'ขอบหยัก',side:.11,top:.1,foot:.05,def:'#a8e6cf'}
 ];
 function dHat(x,cx,cy,r,lw,rot){x.save();x.translate(cx,cy);x.rotate(rot);x.lineJoin='round';x.lineWidth=lw*2;x.strokeStyle=OL;
   x.beginPath();x.moveTo(-r,r*.2);x.quadraticCurveTo(-r*.2,-r*1.2,r*.9,-r*.6);x.lineTo(r*.6,r*.2);x.closePath();x.stroke();x.fillStyle='#e8344e';x.fill();
