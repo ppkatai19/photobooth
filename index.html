@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A mobile photo booth web app in Thai, like the sticker photo booths found in shopping malls. Pick a photo strip or 2x2 grid, take selfies with a countdown, then save the strip or add stickers, a frame colour, a filter and a caption. Clean white minimal design with black buttons.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&family=Kanit:wght@700&family=Prompt:wght@400&family=Mali:wght@600&family=Itim&family=Sriracha&family=Pattaya&family=Charm:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&family=Kanit:wght@700&family=Prompt:wght@400&family=Mali:wght@600&family=Itim&family=Sriracha&family=Pattaya&family=Charm:wght@700&family=Dancing+Script:wght@700&family=Pacifico&family=Great+Vibes&family=Caveat:wght@700&family=Satisfy&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#141414;--mute:#6b6b6b;--soft:#f4f4f4;--line:#e3e3e3}
 *{box-sizing:border-box;min-width:0}
@@ -180,8 +180,8 @@ const FILTERS=[
   {k:'cool',n:'โทนเย็น',css:'saturate(.9) brightness(1.04) hue-rotate(-8deg)'}
 ];
 const TIMERS=[0,3,5,10];
-const FONTS=[['Mitr',600,'มาตรฐาน'],['Kanit',700,'ตัวหนา'],['Prompt',400,'มินิมอล'],['Mali',600,'กลมน่ารัก'],['Itim',400,'ลายมือ'],['Sriracha',400,'ลายมือหวัด'],['Pattaya',400,'ตัวโค้ง'],['Charm',700,'ตัวเขียนหวาน']];
-const fontStr=(i,px)=>{const f=FONTS[i]||FONTS[0];return f[1]+' '+px+'px '+f[0]+', sans-serif'};
+const FONTS=[['Mitr',600,'มาตรฐาน'],['Kanit',700,'ตัวหนา'],['Prompt',400,'มินิมอล'],['Mali',600,'กลมน่ารัก'],['Itim',400,'ลายมือ'],['Sriracha',400,'ลายมือหวัด'],['Pattaya',400,'ตัวโค้ง'],['Charm',700,'ตัวเขียนหวาน'],['Dancing Script',700,'ตัวเขียนอังกฤษ',1],['Pacifico',400,'ตัวเขียนอังกฤษหนา',1],['Great Vibes',400,'ตัวเขียนอังกฤษหรู',1],['Satisfy',400,'ตัวเขียนอังกฤษ',1],['Caveat',700,'ลายมืออังกฤษ',1]];
+const fontStr=(i,px)=>{const f=FONTS[i]||FONTS[0];return f[1]+' '+px+'px "'+f[0]+'", Itim, sans-serif'};
 const STK=[
   {k:'heart',n:'หัวใจ'},{k:'star',n:'ดาว'},{k:'spark',n:'วิบวับ'},{k:'flower',n:'ดอกไม้'},
   {k:'bow',n:'โบว์'},{k:'cloud',n:'ก้อนเมฆ'},{k:'crown',n:'มงกุฎ'},{k:'smile',n:'หน้ายิ้ม'},
@@ -224,7 +224,7 @@ function drawUI(){
   $('#v').style.filter=FILTERS.find(f=>f.k===S.filter).css;
   $('#cap').value=S.caption;$('#cap2').value=S.cap2||'';
   chips($('#ssz'),['เล็ก','กลาง','ใหญ่'],(t,i)=>i===S.ssize,(t,i)=>{S.ssize=i},(b,t)=>txt(b,'ขนาด'+t));
-  for(const [id,key] of [['#fnt1','font'],['#fnt2','font2']])chips($(id),FONTS,(f,i)=>i===S[key],(f,i)=>{S[key]=i;render()},(b,f)=>{b.textContent='สวัสดี Aa';b.style.fontFamily=f[0]+',sans-serif';b.style.fontWeight=f[1];b.setAttribute('aria-label','ฟอนต์'+f[2]);b.title=f[2]});$('#dt').checked=!!S.date;
+  for(const [id,key] of [['#fnt1','font'],['#fnt2','font2']])chips($(id),FONTS,(f,i)=>i===S[key],(f,i)=>{S[key]=i;render()},(b,f)=>{b.textContent=f[3]?'Hello':'สวัสดี Aa';b.style.fontFamily='"'+f[0]+'",sans-serif';b.style.fontWeight=f[1];b.setAttribute('aria-label','ฟอนต์'+f[2]);b.title=f[2]});$('#dt').checked=!!S.date;
 }
 
 /* ---------- camera ---------- */
