@@ -179,7 +179,7 @@ const FILTERS=[
   {k:'bw',n:'ขาวดำ',css:'grayscale(1) contrast(1.15)'},
   {k:'cool',n:'โทนเย็น',css:'saturate(.9) brightness(1.04) hue-rotate(-8deg)'}
 ];
-const TIMERS=[3,5,10];
+const TIMERS=[0,3,5,10];
 const FONTS=[['Mitr',600,'มาตรฐาน'],['Kanit',700,'ตัวหนา'],['Prompt',400,'มินิมอล'],['Mali',600,'กลมน่ารัก'],['Itim',400,'ลายมือ'],['Sriracha',400,'ลายมือหวัด'],['Pattaya',400,'ตัวโค้ง'],['Charm',700,'ตัวเขียนหวาน']];
 const fontStr=(i,px)=>{const f=FONTS[i]||FONTS[0];return f[1]+' '+px+'px '+f[0]+', sans-serif'};
 const STK=[
@@ -212,8 +212,8 @@ function drawPats(){
   chips($('#pat'),PATS,p=>p[0]===S.pat,p=>{S.pat=p[0];render()},(b,p)=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),T=THEMES[S.theme]||THEMES[0];x.fillStyle=T.bg;x.fillRect(0,0,96,96);pattern(x,p[0],300,96,T);b.append(c,p[1])});
 }
 function drawUI(){
-  chips($('#lay'),Object.keys(LAYOUTS),k=>k===S.layout,k=>{if(busy)return;S.layout=k;shots=[];slots();dots()},(b,k)=>txt(b,LAYOUTS[k].n));
-  chips($('#tim'),TIMERS,t=>t===S.timer,t=>{S.timer=t},(b,t)=>txt(b,t+' วินาที'));
+  chips($('#lay'),Object.keys(LAYOUTS),k=>k===S.layout,k=>{if(busy)return;S.layout=k;shots=[];slots();dots();goLabel()},(b,k)=>txt(b,LAYOUTS[k].n));
+  chips($('#tim'),TIMERS,t=>t===S.timer,t=>{if(busy)return;S.timer=t;shots=[];dots();goLabel()},(b,t)=>txt(b,t?t+' วินาที':'ไม่ตั้งเวลา'));
   const fl=(el)=>chips(el,FILTERS,f=>f.k===S.filter,f=>{S.filter=f.k;$('#v').style.filter=f.css;drawUI();if($('#deco').classList.contains('on'))render()},(b,f)=>txt(b,f.n));
   fl($('#fil2'));
   chips($('#thm'),THEMES,(t,i)=>i===S.theme,(t,i)=>{S.theme=i;drawPats();render()},(b,t)=>{b.style.background=t.bg;b.setAttribute('aria-label','กรอบสี'+t.n);b.title=t.n});
@@ -239,7 +239,7 @@ async function cam(){
     live=true;$('#msg').hidden=true;$('#flip').hidden=false;
   }catch(e){live=false;$('#msg').hidden=true}
   $('#booth').classList.toggle('fb',!live);$('#timBox').hidden=!live;
-  $('#go').textContent=live?'เริ่มถ่าย':'ต่อไป';
+  goLabel();
   slots();dots();
 }
 function grab(){
@@ -280,6 +280,22 @@ function beep(f,d){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
     const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.08;
     o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}
+}
+function goLabel(){
+  const n=need(),k=shots.filter(Boolean).length;
+  $('#go').textContent=!live?'ต่อไป':S.timer===0?'ถ่ายรูปที่ '+Math.min(k+1,n)+'/'+n:'เริ่มถ่าย';
+}
+async function snap(){
+  if(busy)return;
+  const n=need();let k=shots.filter(Boolean).length;
+  if(k>=n){shots=[];k=0}
+  if(k===0){cache={};stickers=[]}
+  beep(1320,.15);
+  const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+  shots[k]=grab();dots();
+  const tag=$('#tag');tag.hidden=false;tag.textContent='ถ่ายแล้ว '+(k+1)+'/'+n;
+  if(k+1>=n){busy=true;$('#go').disabled=true;await wait(700);busy=false;$('#go').disabled=false;tag.hidden=true;toDeco()}
+  goLabel();
 }
 async function shoot(){
   if(busy)return;busy=true;$('#go').disabled=true;shots=[];cache={};stickers=[];dots();
@@ -368,10 +384,10 @@ async function render(){
   out.toBlob(b=>{if(!b)return;blob=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('#res').src=url},'image/jpeg',.92);
 }
 function toDeco(){$('#shoot').classList.remove('on');$('#deco').classList.add('on');scrollTo(0,0);render()}
-function toShoot(){shots=[];cache={};stickers=[];$('#deco').classList.remove('on');$('#shoot').classList.add('on');slots();dots();scrollTo(0,0)}
+function toShoot(){shots=[];cache={};stickers=[];$('#tag').hidden=true;$('#deco').classList.remove('on');$('#shoot').classList.add('on');slots();dots();goLabel();scrollTo(0,0)}
 
 /* ---------- events ---------- */
-$('#go').onclick=()=>{if(live)shoot();else if(ready())toDeco()};
+$('#go').onclick=()=>{if(live){if(S.timer===0)snap();else shoot()}else if(ready())toDeco()};
 $('#flip').onclick=()=>{if(busy)return;facing=facing==='user'?'environment':'user';cam()};
 $('#res').onclick=e=>{
   if(pick<0){toast('เลือกสติกเกอร์ด้านล่างก่อน แล้วแตะบนรูป');return}
