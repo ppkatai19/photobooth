@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตู้ถ่ายรูปในมือถือ</title>
+<meta name="claude:search" content="A mobile photo booth web app in Thai, like the sticker photo booths found in shopping malls. Pick a photo strip or 2x2 grid, take selfies with a countdown, then save the strip or add stickers, a frame colour, a filter and a caption. Clean white minimal design with black buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#141414;--mute:#6b6b6b;--soft:#f4f4f4;--line:#e3e3e3}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,system-ui,sans-serif;overflow-x:clip}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 32px/1.05 Mitr,sans-serif;margin:0 0 4px}
+.sub{margin:0 0 18px;color:var(--mute)}
+h2{font:600 16px/1.2 Mitr,sans-serif;margin:22px 0 10px}
+.step{display:flex;align-items:center;gap:10px;font:600 18px Mitr,sans-serif;margin:0 0 12px}
+.step b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:15px}
+.screen{display:none}.screen.on{display:block}
+.vf{position:relative;aspect-ratio:4/3;background:#111;border-radius:20px;overflow:hidden;color:#fff}
+.vf video{width:100%;height:100%;object-fit:cover;display:block}
+#cd{position:absolute;inset:0;display:grid;place-items:center;font:600 120px Mitr,sans-serif;text-shadow:0 4px 24px #0008}
+#tag{position:absolute;left:12px;top:12px;font:600 15px Mitr,sans-serif;background:#fffe;color:#141414;padding:4px 12px;border-radius:999px}
+#flip{position:absolute;right:10px;top:10px;min-width:44px;height:44px;padding:0 12px;border-radius:999px;border:0;background:#fffe;color:#141414;font:600 14px Mitr,sans-serif}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:fl .5s ease-out}
+@keyframes fl{from{opacity:1}to{opacity:0}}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-size:15px}
+.fb .vf{aspect-ratio:auto;background:none;color:var(--ink);border-radius:0}
+.fb video,.fb #tag,.fb #flip{display:none}
+#slots{display:none;grid-template-columns:repeat(var(--c,2),minmax(0,1fr));gap:10px}
+.fb #slots{display:grid}
+.slot{position:relative;aspect-ratio:4/3;border:2px dashed #cfcfcf;border-radius:16px;display:grid;place-items:center;text-align:center;font-size:15px;color:var(--mute);padding:6px;background:var(--soft) center/cover no-repeat;cursor:pointer}
+.slot span{display:block;font:600 28px/1 Mitr,sans-serif;color:var(--ink)}
+.slot.has{border:0;color:transparent}.slot.has span{color:transparent}
+.slot input{position:absolute;width:1px;height:1px;opacity:0}
+.fbnote{display:none;font-size:14px;margin:10px 0 0;color:var(--mute)}
+.fb .fbnote{display:block}
+#dots{display:flex;gap:6px;justify-content:center;margin:12px 0 0}
+#dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+#dots i.on{background:var(--ink)}
+.fb #dots{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:16px Sarabun,sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sw button{width:44px;height:44px;padding:0;border-radius:50%;border:1.5px solid #d6d6d6}
+.sw button[aria-pressed=true]{outline:2.5px solid var(--ink);outline-offset:3px;border-color:#d6d6d6}
+.stk button{width:56px;height:56px;padding:4px;border-radius:14px}
+.stk button[aria-pressed=true]{background:var(--soft);border-color:var(--ink)}
+.stk canvas{width:100%;height:100%;display:block}
+.big{display:block;width:100%;min-height:58px;margin:22px 0 0;border:0;border-radius:999px;background:var(--ink);color:#fff;font:600 20px Mitr,sans-serif;cursor:pointer}
+.big:active{transform:scale(.98)}
+.big:disabled{opacity:.3}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.ghost{min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:600 16px Mitr,sans-serif;cursor:pointer}
+.acts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.acts .big{margin:0}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2.5px solid var(--ink);outline-offset:2px}
+.out{display:grid;place-items:center;background:var(--soft);border-radius:20px;padding:16px}
+#res{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;border-radius:4px;box-shadow:0 4px 18px #0002;touch-action:manipulation}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0;text-align:center}
+.more{border-top:1px solid var(--line);margin-top:24px;padding-top:4px}
+input[type=text]{width:100%;min-height:48px;font:16px Sarabun,sans-serif;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;max-width:90vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#flash.go{animation:none}#toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>ตู้ถ่ายรูป</h1>
+<p class="sub">ถ่าย แต่ง เก็บ ง่าย ๆ ในมือถือ</p>
+
+<section id="shoot" class="screen on">
+  <p class="step"><b>1</b>ถ่ายรูป</p>
+  <div id="booth">
+    <div class="vf">
+      <video id="v" playsinline muted autoplay></video>
+      <div id="msg">กำลังเปิดกล้อง…</div>
+      <span id="tag" hidden></span>
+      <button id="flip" type="button" aria-label="สลับกล้องหน้าหลัง" hidden>สลับกล้อง</button>
+      <div id="cd" hidden></div>
+      <div id="flash"></div>
+      <div id="slots"></div>
+    </div>
+    <div id="dots"></div>
+    <p class="fbnote">แตะแต่ละช่องเพื่อถ่ายรูป หรือเลือกรูปจากเครื่อง</p>
+  </div>
+
+  <h2>แบบรูป</h2>
+  <div class="chips" id="lay"></div>
+  <div id="timBox" hidden>
+    <h2>นับถอยหลัง</h2>
+    <div class="chips" id="tim"></div>
+  </div>
+  <button class="big" id="go" type="button">เริ่มถ่าย</button>
+</section>
+
+<section id="deco" class="screen">
+  <p class="step"><b>2</b>เก็บรูป</p>
+  <div class="out"><img id="res" alt="รูปที่ถ่ายพร้อมกรอบ"></div>
+  <div class="acts">
+    <button class="big" id="save" type="button" hidden>บันทึกรูป</button>
+    <button class="ghost" id="again" type="button">ถ่ายใหม่</button>
+  </div>
+  <p class="hint">บันทึกไม่ได้? กดค้างที่รูป แล้วเลือก “บันทึกรูปภาพ”</p>
+
+  <div class="more">
+    <h2>สติกเกอร์ <span class="hint" id="tapHint" style="font:14px Sarabun,sans-serif">เลือก แล้วแตะบนรูป</span></h2>
+    <div class="chips stk" id="stk"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" id="undo" type="button">เลิกทำ</button>
+      <button class="ghost" id="clr" type="button">ล้างทั้งหมด</button>
+    </div>
+    <h2>สีกรอบ</h2>
+    <div class="chips sw" id="thm"></div>
+    <h2>ฟิลเตอร์</h2>
+    <div class="chips" id="fil2"></div>
+    <h2><label for="cap">ข้อความใต้รูป</label></h2>
+    <input type="text" id="cap" maxlength="30">
+  </div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const LAYOUTS={
+  strip4:{n:'แถบ 4 รูป',c:4,cols:1,W:600,pw:520,f:.27},
+  strip3:{n:'แถบ 3 รูป',c:3,cols:1,W:600,pw:520,f:.27},
+  grid4:{n:'ตาราง 2×2',c:4,cols:2,W:1100,pw:500,f:.16},
+  single:{n:'รูปเดี่ยว',c:1,cols:1,W:1000,pw:920,f:.19}
+};
+const THEMES=[
+  {n:'ขาว',bg:'#ffffff',ink:'#141414'},
+  {n:'ชมพู',bg:'#ff7aa8',ink:'#ffffff',dot:'#ffffff40'},
+  {n:'ดำ',bg:'#151515',ink:'#ffffff'},
+  {n:'มิ้นต์',bg:'#9fe3c9',ink:'#123b2e',dot:'#ffffff55'},
+  {n:'ม่วง',bg:'#c9b6ff',ink:'#2a1658',dot:'#ffffff55'},
+  {n:'เหลือง',bg:'#ffd23f',ink:'#3a2400',dot:'#ffffff55'}
+];
+const FILTERS=[
+  {k:'none',n:'ปกติ',css:'none'},
+  {k:'soft',n:'ผิวใส',css:'brightness(1.1) contrast(.88) saturate(1.1)'},
+  {k:'film',n:'ฟิล์ม',css:'sepia(.3) contrast(.92) saturate(1.15)'},
+  {k:'bw',n:'ขาวดำ',css:'grayscale(1) contrast(1.15)'},
+  {k:'cool',n:'โทนเย็น',css:'saturate(.9) brightness(1.04) hue-rotate(-8deg)'}
+];
+const TIMERS=[3,5,10];
+const STK=[
+  {k:'heart',n:'หัวใจ'},{k:'star',n:'ดาว'},{k:'spark',n:'วิบวับ'},
+  {k:'t',n:'ปัง!',col:'#ff3d7f'},{k:'t',n:'น่ารัก',col:'#8a5cff'},{k:'t',n:'BFF',col:'#1aa27a'}
+];
+
+let S={layout:'strip4',theme:0,filter:'none',timer:3,caption:'วันนี้น่ารัก'};
+let shots=[],stickers=[],pick=-1,stream=null,facing='user',live=false,busy=false,actx=null,dl=null,cache={},url=null,out=document.createElement('canvas');
+
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+
+function chips(el,items,isOn,onPick,label){
+  el.innerHTML='';
+  items.forEach((it,i)=>{
+    const b=document.createElement('button');b.type='button';
+    b.setAttribute('aria-pressed',isOn(it,i));
+    label(b,it,i);
+    b.onclick=()=>{onPick(it,i);chips(el,items,isOn,onPick,label)};
+    el.appendChild(b);
+  });
+}
+const txt=(b,t)=>{b.textContent=t};
+
+function drawUI(){
+  chips($('#lay'),Object.keys(LAYOUTS),k=>k===S.layout,k=>{if(busy)return;S.layout=k;shots=[];slots();dots()},(b,k)=>txt(b,LAYOUTS[k].n));
+  chips($('#tim'),TIMERS,t=>t===S.timer,t=>{S.timer=t},(b,t)=>txt(b,t+' วินาที'));
+  const fl=(el)=>chips(el,FILTERS,f=>f.k===S.filter,f=>{S.filter=f.k;$('#v').style.filter=f.css;drawUI();if($('#deco').classList.contains('on'))render()},(b,f)=>txt(b,f.n));
+  fl($('#fil2'));
+  chips($('#thm'),THEMES,(t,i)=>i===S.theme,(t,i)=>{S.theme=i;render()},(b,t)=>{b.style.background=t.bg;b.setAttribute('aria-label','กรอบสี'+t.n)});
+  chips($('#stk'),STK,(s,i)=>i===pick,(s,i)=>{pick=pick===i?-1:i;$('#tapHint').textContent=pick<0?'เลือก แล้วแตะบนรูป':'แตะบนรูปเพื่อแปะ “'+s.n+'”'},(b,s)=>{
+    b.setAttribute('aria-label',s.n);const c=document.createElement('canvas');c.width=c.height=96;
+    sticker(c.getContext('2d'),s,48,48,s.k==='t'?70:80,0);b.appendChild(c)});
+  $('#v').style.filter=FILTERS.find(f=>f.k===S.filter).css;
+  $('#cap').value=S.caption;
+}
+
+/* ---------- camera ---------- */
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+async function cam(){
+  stopCam();
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:960}},audio:false});
+    const v=$('#v');v.srcObject=stream;await v.play();
+    v.style.transform=facing==='user'?'scaleX(-1)':'none';
+    live=true;$('#msg').hidden=true;$('#flip').hidden=false;
+  }catch(e){live=false;$('#msg').hidden=true}
+  $('#booth').classList.toggle('fb',!live);$('#timBox').hidden=!live;
+  $('#go').textContent=live?'เริ่มถ่าย':'ต่อไป';
+  slots();dots();
+}
+function grab(){
+  const v=$('#v'),c=document.createElement('canvas');c.width=960;c.height=720;
+  const x=c.getContext('2d'),vw=v.videoWidth,vh=v.videoHeight;
+  let sw=vw,sh=vw*.75;if(sh>vh){sh=vh;sw=vh/.75}
+  if(facing==='user'){x.translate(960,0);x.scale(-1,1)}
+  x.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,960,720);
+  return c;
+}
+async function fromFile(f){
+  let img;
+  try{img=await createImageBitmap(f,{imageOrientation:'from-image'})}
+  catch(e){img=await new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)})}
+  const c=document.createElement('canvas');c.width=960;c.height=720;
+  const iw=img.width,ih=img.height;let sw=iw,sh=iw*.75;if(sh>ih){sh=ih;sw=ih/.75}
+  c.getContext('2d').drawImage(img,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,960,720);
+  return c;
+}
+function need(){return LAYOUTS[S.layout].c}
+function ready(){let k=0;for(let i=0;i<need();i++)if(shots[i])k++;return k===need()}
+function slots(){
+  const el=$('#slots');el.innerHTML='';el.style.setProperty('--c',need()===1?1:2);
+  for(let i=0;i<need();i++){
+    const l=document.createElement('label');l.className='slot'+(shots[i]?' has':'');
+    if(shots[i])l.style.backgroundImage='url('+shots[i].toDataURL('image/jpeg',.6)+')';
+    const sp=document.createElement('span');sp.textContent=i+1;l.append(sp,'แตะเพื่อถ่าย');
+    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','user');
+    inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{shots[i]=await fromFile(f);cache={}}catch(e){toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่น')}slots()};
+    l.appendChild(inp);el.appendChild(l);
+  }
+  if(!busy)$('#go').disabled=!live&&!ready();
+}
+function dots(){
+  $('#dots').innerHTML=Array.from({length:need()},(_,i)=>'<i class="'+(shots[i]?'on':'')+'"></i>').join('');
+}
+function beep(f,d){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.08;
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}
+}
+async function shoot(){
+  if(busy)return;busy=true;$('#go').disabled=true;shots=[];cache={};stickers=[];dots();
+  const n=need(),cd=$('#cd'),tag=$('#tag');
+  for(let i=0;i<n;i++){
+    tag.hidden=false;tag.textContent='รูปที่ '+(i+1)+'/'+n;
+    for(let t=S.timer;t>0;t--){cd.hidden=false;cd.textContent=t;beep(660,.08);await wait(1000)}
+    cd.hidden=true;beep(1320,.15);
+    const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+    shots[i]=grab();dots();await wait(800);
+  }
+  tag.hidden=true;busy=false;$('#go').disabled=false;toDeco();
+}
+
+/* ---------- compose ---------- */
+function filt(i){
+  const k=S.filter,key=i+':'+k;if(k==='none')return shots[i];if(cache[key])return cache[key];
+  const s=shots[i],o=document.createElement('canvas');o.width=s.width;o.height=s.height;
+  const x=o.getContext('2d');x.drawImage(s,0,0);
+  const d=x.getImageData(0,0,o.width,o.height),p=d.data;
+  for(let j=0;j<p.length;j+=4){
+    let r=p[j],g=p[j+1],b=p[j+2];
+    if(k==='bw'){let y=.299*r+.587*g+.114*b;y=(y-128)*1.18+128;r=g=b=y}
+    else if(k==='film'){const n=(Math.random()-.5)*16;r=r*.86+30+n;g=g*.86+20+n;b=b*.8+12+n}
+    else if(k==='soft'){r=r*.88+36;g=g*.87+28;b=b*.87+28}
+    else if(k==='cool'){r=r*.92+4;g=g*.97+8;b=b*.94+26}
+    p[j]=r;p[j+1]=g;p[j+2]=b;
+  }
+  x.putImageData(d,0,0);return cache[key]=o;
+}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function sticker(x,s,cx,cy,sz,rot){
+  x.save();x.translate(cx,cy);x.rotate(rot);x.lineJoin='round';x.strokeStyle='#fff';x.lineWidth=sz*.1;
+  if(s.k==='t'){
+    x.font='600 '+Math.round(sz*.42)+'px Mitr, sans-serif';
+    const w=x.measureText(s.n).width+sz*.5,h=sz*.66;
+    rr(x,-w/2,-h/2,w,h,h/2);x.stroke();x.fillStyle=s.col;x.fill();
+    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(s.n,0,sz*.03);
+  }else{
+    x.beginPath();
+    if(s.k==='heart'){x.moveTo(0,sz*.38);x.bezierCurveTo(-sz*.62,0,-sz*.48,-sz*.55,0,-sz*.2);x.bezierCurveTo(sz*.48,-sz*.55,sz*.62,0,0,sz*.38);x.fillStyle='#ff3d7f'}
+    else{const pts=s.k==='star'?5:4,r1=sz*.5,r2=s.k==='star'?sz*.22:sz*.12;
+      for(let i=0;i<pts*2;i++){const a=-Math.PI/2+i*Math.PI/pts,r=i%2?r2:r1;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+      x.fillStyle=s.k==='star'?'#ffd23f':'#ffffff';if(s.k==='spark')x.strokeStyle='#ff3d7f'}
+    x.closePath();x.stroke();x.fill();
+  }
+  x.restore();
+}
+async function render(){
+  try{await Promise.all([document.fonts.load('600 40px Mitr'),document.fonts.load('400 20px Sarabun')])}catch(e){}
+  const L=LAYOUTS[S.layout],T=THEMES[S.theme],W=L.W,gap=W*.025,pw=L.pw,ph=pw*.75;
+  const pad=(W-L.cols*pw-(L.cols-1)*gap)/2,rows=Math.ceil(L.c/L.cols),foot=W*L.f;
+  const bottom=pad+rows*ph+(rows-1)*gap,H=Math.round(bottom+foot);
+  out.width=W;out.height=H;const x=out.getContext('2d');
+  x.fillStyle=T.bg;x.fillRect(0,0,W,H);
+  if(T.dot){x.fillStyle=T.dot;const st=W*.045;for(let yy=st/2;yy<H;yy+=st)for(let xx=st/2;xx<W;xx+=st){x.beginPath();x.arc(xx,yy,W*.006,0,7);x.fill()}}
+  for(let i=0;i<L.c;i++){
+    const X=pad+(i%L.cols)*(pw+gap),Y=pad+Math.floor(i/L.cols)*(ph+gap);
+    x.save();rr(x,X,Y,pw,ph,W*.018);x.clip();
+    if(shots[i])x.drawImage(filt(i),X,Y,pw,ph);else{x.fillStyle='#0002';x.fillRect(X,Y,pw,ph)}
+    x.restore();
+  }
+  const fs=Math.round(W*(L.cols>1?.05:.068));
+  x.fillStyle=T.ink;x.textAlign='center';x.textBaseline='middle';
+  x.font='600 '+fs+'px Mitr, sans-serif';x.fillText(S.caption||'',W/2,bottom+foot*.42,W-pad*2);
+  x.globalAlpha=.75;x.font='400 '+Math.round(fs*.5)+'px Sarabun, sans-serif';
+  x.fillText(new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}),W/2,bottom+foot*.72);
+  x.globalAlpha=1;
+  const base=Math.min(W,H)*(L.cols>1?.12:.16);
+  stickers.forEach(s=>sticker(x,STK[s.i],s.x*W,s.y*H,base,s.r));
+  out.toBlob(b=>{if(!b)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('#res').src=url},'image/jpeg',.92);
+}
+function toDeco(){$('#shoot').classList.remove('on');$('#deco').classList.add('on');scrollTo(0,0);render()}
+function toShoot(){shots=[];cache={};stickers=[];$('#deco').classList.remove('on');$('#shoot').classList.add('on');slots();dots();scrollTo(0,0)}
+
+/* ---------- events ---------- */
+$('#go').onclick=()=>{if(live)shoot();else if(ready())toDeco()};
+$('#flip').onclick=()=>{if(busy)return;facing=facing==='user'?'environment':'user';cam()};
+$('#res').onclick=e=>{
+  if(pick<0){toast('เลือกสติกเกอร์ด้านล่างก่อน แล้วแตะบนรูป');return}
+  const r=e.currentTarget.getBoundingClientRect();
+  stickers.push({i:pick,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,r:(Math.random()-.5)*.5});render();
+};
+$('#undo').onclick=()=>{stickers.pop();render()};
+$('#clr').onclick=()=>{stickers=[];render()};
+$('#cap').oninput=e=>{S.caption=e.target.value;clearTimeout(render.t);render.t=setTimeout(render,150)};
+$('#again').onclick=toShoot;
+$('#save').onclick=async()=>{
+  const b=await new Promise(r=>out.toBlob(r,'image/png'));
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  try{if(!dl)throw 0;await dl.save({filename:'photobooth-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.png',data:b});toast('บันทึกรูปแล้ว')}
+  catch(e){toast('บันทึกไม่สำเร็จ ลองกดค้างที่รูปแล้วเลือก “บันทึกรูปภาพ”')}
+};
+
+function start(d){
+  if(d&&d.layout&&LAYOUTS[d.layout])Object.assign(S,d);
+  drawUI();slots();dots();cam();
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>S);
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>{dl=x;$('#save').hidden=!x}).catch(()=>{});
+}
+</script>
+</body>
+</html>
